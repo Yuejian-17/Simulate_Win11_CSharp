@@ -1,0 +1,103 @@
+<!--
+  App.xaml: 应用程序入口 XAML。
+  定义全局资源字典（样式、画刷等），启动类为 Simulate_Win11.App。
+  ShutdownMode 设为 OnExplicitShutdown，由代码控制关机时机。
+-->
+<Application x:Class="Simulate_Win11.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Simulate_Win11"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <Style x:Key="BaseContextMenuStyle" TargetType="ContextMenu">
+            <Setter Property="Background" Value="#F91F1F1F" />
+            <Setter Property="Foreground" Value="#F9F9F9" />
+            <Setter Property="BorderBrush" Value="#3FFFFFFF" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="4">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.4" />
+                            </Border.Effect>
+                            <StackPanel IsItemsHost="True" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="MenuItemStyle" TargetType="MenuItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#F9F9F9" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Border"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="6"
+                                Margin="2,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="24" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0"
+                                                  x:Name="IconHost"
+                                                  Content="{TemplateBinding Icon}"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Center"
+                                                  Width="16" Height="16" />
+                                <ContentPresenter Grid.Column="1"
+                                                  Content="{TemplateBinding Header}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="8,0,0,0" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#3FFFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#666" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="MenuItemDangerStyle" TargetType="MenuItem" BasedOn="{StaticResource MenuItemStyle}">
+            <Setter Property="Foreground" Value="#FF6B6B" />
+        </Style>
+
+        <ContextMenu x:Key="DesktopContextMenu" Style="{StaticResource BaseContextMenuStyle}">
+            <MenuItem Header="查看" Style="{StaticResource MenuItemStyle}" />
+            <MenuItem Header="排序方式" Style="{StaticResource MenuItemStyle}" />
+            <Separator />
+            <MenuItem Header="刷新" Style="{StaticResource MenuItemStyle}" />
+            <MenuItem Header="新建" Style="{StaticResource MenuItemStyle}" />
+        </ContextMenu>
+
+        <ContextMenu x:Key="TitleBarContextMenu" Style="{StaticResource BaseContextMenuStyle}">
+            <MenuItem Header="还原" Style="{StaticResource MenuItemStyle}" />
+            <MenuItem Header="移动" Style="{StaticResource MenuItemStyle}" />
+            <MenuItem Header="大小" Style="{StaticResource MenuItemStyle}" />
+            <MenuItem Header="最小化" Style="{StaticResource MenuItemStyle}" />
+            <MenuItem Header="最大化" Style="{StaticResource MenuItemStyle}" />
+            <Separator />
+            <MenuItem Header="关闭" Style="{StaticResource MenuItemStyle}" />
+        </ContextMenu>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,314 @@
+<!--
+  MainWindow.xaml: 模拟桌面主窗口
+  说明：
+  - Window 为无边框、最大化窗口，充当整个模拟桌面的宿主。
+  - 顶部为 Canvas (DesktopCanvas) 承载桌面图标和应用窗口；底部为任务栏 (48px 高)。
+  - StartMenuPopup 放置在视觉树中以便可以显示在任务栏之上。
+-->
+<Window x:Class="Simulate_Win11.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Simulate_Win11"
+        mc:Ignorable="d"
+        Title="MainWindow"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowState="Maximized"
+        Background="Black">
+
+    <!-- 主窗口开启 Win 键快捷键监听 -->
+        <Window.InputBindings>
+            <KeyBinding Key="LWin" Command="{x:Static local:MainWindow.ToggleStartMenuCommand}" />
+            <KeyBinding Key="RWin" Command="{x:Static local:MainWindow.ToggleStartMenuCommand}" />
+        </Window.InputBindings>
+    <Window.Resources>
+        <local:BoolToSwitchBrushConverter x:Key="BoolToSwitchBrush" />
+        <local:IconFileToImageConverter x:Key="IconConverter" />
+        <!-- Desktop background (use ImageBrush here if you add an image resource). For now use a gradient to simulate a wallpaper -->
+        <LinearGradientBrush x:Key="DesktopBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FF0B1220" Offset="0" />
+            <GradientStop Color="#FF1E293B" Offset="1" />
+        </LinearGradientBrush>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition />
+            <RowDefinition Height="48" />
+        </Grid.RowDefinitions>
+
+        <!-- Desktop area: 使用 Canvas 承载桌面图标和 AppWindow 控件
+             说明：
+             - DesktopCanvas.Background 会在运行时由 MainWindow.TryLoadDefaultWallpaper() 或 SetWallpaperFromFile 设置为图片画刷。
+             - ContextMenu 绑定到 App.xaml 中定义的 DesktopContextMenu。
+             - 该 Canvas 同时是 WindowManager 用来添加 AppWindow 的父容器。
+        -->
+        <Canvas x:Name="DesktopCanvas"
+                Grid.Row="0"
+                Background="{StaticResource DesktopBackgroundBrush}"
+                ClipToBounds="True"
+                ContextMenu="{StaticResource DesktopContextMenu}">
+
+            <!-- 静态示例图标：这些图标可以在运行时被代码订阅事件并作为演示起始图标 -->
+            <local:DesktopIcon Title="This PC" Canvas.Left="24" Canvas.Top="24" IconFile="此电脑.png" />
+            <local:DesktopIcon Title="Recycle Bin" Canvas.Left="24" Canvas.Top="152" IconFile="回收站.png" />
+            <local:DesktopIcon Title="Documents" Canvas.Left="24" Canvas.Top="280" IconFile="文件管理器.png" />
+
+            <!-- 静态添加的应用图标（保证总能看到）
+                 注：这些图标的位置是硬编码的，用于排查动态创建失败时的可见性问题。
+                 如果不希望硬编码图标，请移除这些元素并使用 EnsureDesktopIcons 动态创建。 -->
+            <local:DesktopIcon Title="记事本" Canvas.Left="152" Canvas.Top="24" />
+            <local:DesktopIcon Title="终端" Canvas.Left="152" Canvas.Top="152" />
+            <local:DesktopIcon Title="浏览器" Canvas.Left="152" Canvas.Top="280" />
+            <local:DesktopIcon Title="计算器" Canvas.Left="280" Canvas.Top="24" />
+            <local:DesktopIcon Title="地图生成器" Canvas.Left="280" Canvas.Top="152" />
+            <local:DesktopIcon Title="迷宫游戏" Canvas.Left="280" Canvas.Top="280" />
+            <local:DesktopIcon Title="设置" Canvas.Left="280" Canvas.Top="408" />
+
+        </Canvas>
+
+        <!-- 任务栏区域：底部 48px 高度 -->
+        <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="#30FFFFFF"
+                Background="White">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Start 按钮 -->
+                <Button x:Name="StartButton" Grid.Column="0" Width="44" Height="32" Margin="6,8" VerticalAlignment="Center" HorizontalAlignment="Left"
+                        Background="#20FFFFFF" Foreground="#1A1A1A" Padding="6,0" BorderThickness="0" Cursor="Hand">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Ellipse Width="18" Height="18" Fill="#FF4C8BF5" />
+                    </StackPanel>
+                </Button>
+
+                <!-- 固定的应用：任务栏工具栏 -->
+                <StackPanel x:Name="TaskbarPinnedIcons" Grid.Column="1" Orientation="Horizontal"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" />
+
+                <!-- 居中应用按钮区域：动态绑定 WindowManager 的正在运行窗口 -->
+                <ItemsControl x:Name="TaskbarWindows" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:TaskbarButtonInfo}">
+                            <Button Width="40" Height="32" Margin="4,0" BorderThickness="0" Cursor="Hand"
+                                    Background="#15FFFFFF"
+                                    Click="TaskbarWindowButton_Click"
+                                    Tag="{Binding}"
+                                    ToolTip="{Binding Title}">
+                                <Image Source="{Binding IconFile, Converter={StaticResource IconConverter}}"
+                                       Width="20" Height="20" Stretch="Uniform" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 右侧托盘 / 时钟区：ClockTextBlock 由 MainWindow 构造函数的 DispatcherTimer 每秒更新 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,16,0">
+
+                    <!-- 输入法按钮 -->
+                    <ToggleButton x:Name="BtnInputMethod" Width="32" Height="32" Margin="0,0,2,0"
+                                  Background="Transparent" Foreground="#333" BorderThickness="0" Cursor="Hand"
+                                  ToolTip="输入法" Click="BtnInputMethod_Click">
+                        <TextBlock Text="中" FontSize="11" FontWeight="SemiBold" Foreground="#333" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </ToggleButton>
+
+                    <!-- 网络按钮 -->
+                    <ToggleButton x:Name="BtnNetwork" Width="32" Height="32" Margin="0,0,2,0"
+                                  Background="Transparent" Foreground="#333" BorderThickness="0" Cursor="Hand"
+                                  ToolTip="网络" Click="BtnNetwork_Click">
+                        <TextBlock Text="📶" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </ToggleButton>
+
+                    <!-- 音量按钮 -->
+                    <ToggleButton x:Name="BtnVolume" Width="32" Height="32" Margin="0,0,6,0"
+                                  Background="Transparent" Foreground="#333" BorderThickness="0" Cursor="Hand"
+                                  ToolTip="音量" Click="BtnVolume_Click">
+                        <TextBlock x:Name="TxtVolumeIcon" Text="🔊" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </ToggleButton>
+
+                    <TextBlock x:Name="ClockTextBlock" Foreground="#1A1A1A" FontSize="12" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Start 菜单弹出窗口 -->
+        <Popup x:Name="StartMenuPopup" Placement="Top" StaysOpen="False" AllowsTransparency="True">
+            <Border CornerRadius="12" Padding="8" Width="320" BorderThickness="1"
+                    Background="#F0FFF5E6" BorderBrush="#30000000">
+                <Border.Effect>
+                    <DropShadowEffect Color="#60000000" BlurRadius="24" ShadowDepth="6" Opacity="0.5" />
+                </Border.Effect>
+                <StackPanel>
+                    <!-- 用户区域 -->
+                    <Border Padding="10,8" Margin="0,0,0,8" CornerRadius="10"
+                            Background="#10000000" BorderBrush="#15000000" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Ellipse Width="40" Height="40" Grid.Column="0" VerticalAlignment="Center">
+                                <Ellipse.Fill>
+                                    <ImageBrush x:Name="AvatarBrush" Stretch="UniformToFill" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <TextBlock x:Name="TxtStartUserName" Text="Lyra" Foreground="#333" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="lyra@FakeWin11" Foreground="#777" FontSize="11" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="所有应用" Foreground="#333" FontWeight="Bold" Margin="4" />
+                    <ListBox x:Name="StartAllApps" Height="200" Background="#10000000" BorderThickness="0" Foreground="#1A1A1A"
+                             SelectionChanged="StartAllApps_SelectionChanged" />
+                    <Separator Margin="4" Background="#20000000" />
+                    <Button x:Name="BtnPower" Content="⏻  电源" Width="120" Height="36"
+                            HorizontalAlignment="Center"
+                            Background="#FFE8E4DD" Foreground="#333" BorderBrush="#20000000"
+                            BorderThickness="1" FontSize="13" Cursor="Hand"
+                            Click="BtnPower_Click" />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- 音量弹出面板 -->
+        <Popup x:Name="VolumePopup" Placement="Top" StaysOpen="False" AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border CornerRadius="10" Padding="16" MinWidth="240" BorderThickness="1"
+                    Background="#F22C2C34" BorderBrush="#40FFFFFF">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.5" Color="#000000" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="音量" Foreground="#E6E6E6" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ToggleButton x:Name="BtnMute" Content="🔊" Width="32" Height="32"
+                                      Background="Transparent" Foreground="#CCC" BorderThickness="0"
+                                      Cursor="Hand" IsChecked="False"
+                                      Click="BtnMute_Click" />
+                        <Slider x:Name="VolumeSlider" Grid.Column="1" Margin="8,0"
+                                Minimum="0" Maximum="100" Value="75"
+                                ValueChanged="VolumeSlider_ValueChanged" />
+                        <TextBlock x:Name="TxtVolumePercent" Grid.Column="2" Text="75%" Width="36"
+                                   Foreground="#CCC" FontSize="12"
+                                   VerticalAlignment="Center" TextAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- 网络弹出面板 -->
+        <Popup x:Name="NetworkPopup" Placement="Top" StaysOpen="False" AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border CornerRadius="10" Padding="16" MinWidth="240" BorderThickness="1"
+                    Background="#F22C2C34" BorderBrush="#40FFFFFF">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.5" Color="#000000" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="网络" Foreground="#E6E6E6" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <Border Background="#FF1E1E26" CornerRadius="8" Padding="12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="📶" FontSize="18" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtWifiStatus" Text="Wi-Fi" Foreground="#E6E6E6" FontSize="13" />
+                                <TextBlock x:Name="TxtWifiDetail" Text="已连接" Foreground="#777" FontSize="11" />
+                            </StackPanel>
+                            <ToggleButton x:Name="BtnWifiToggle" Grid.Column="2" Width="44" Height="24"
+                                          Cursor="Hand" IsChecked="True"
+                                          Click="BtnWifiToggle_Click">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="SwitchBorder" CornerRadius="12"
+                                                Width="44" Height="24"
+                                                Background="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent},
+                                                    Converter={StaticResource BoolToSwitchBrush}}">
+                                            <Ellipse x:Name="Thumb" Width="18" Height="18" Fill="White"
+                                                     HorizontalAlignment="Left" Margin="3,0,0,0" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                                                <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- 输入法弹出面板 -->
+        <Popup x:Name="InputPopup" Placement="Top" StaysOpen="False" AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border CornerRadius="10" Padding="16" MinWidth="200" BorderThickness="1"
+                    Background="#F22C2C34" BorderBrush="#40FFFFFF">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.5" Color="#000000" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="输入法" Foreground="#E6E6E6" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ListBox x:Name="InputMethodList" BorderThickness="0"
+                             Background="Transparent" Foreground="#CCC" FontSize="13">
+                        <ListBoxItem Content="中文（简体）- 微软拼音" Padding="8,6" Tag="chs" />
+                        <ListBoxItem Content="English (US)" Padding="8,6" Tag="en" />
+                    </ListBox>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- 电源选项弹出面板 -->
+        <Popup x:Name="PowerPopup" Placement="Top" StaysOpen="False" AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border CornerRadius="10" Padding="8" MinWidth="200" BorderThickness="1"
+                    Background="#F21C1C24" BorderBrush="#40FFFFFF">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.5" Color="#000000" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="电源" Foreground="#E6E6E6" FontSize="14" FontWeight="SemiBold" Margin="8,8,8,4" />
+                    <Button Content="😴 睡眠" HorizontalAlignment="Stretch" Height="36"
+                            Background="Transparent" Foreground="#CCC" BorderThickness="0"
+                            FontSize="13" Cursor="Hand" HorizontalContentAlignment="Left"
+                            Padding="12,0" Click="BtnSleep_Click" />
+                    <Button Content="🔄 重新启动" HorizontalAlignment="Stretch" Height="36"
+                            Background="Transparent" Foreground="#CCC" BorderThickness="0"
+                            FontSize="13" Cursor="Hand" HorizontalContentAlignment="Left"
+                            Padding="12,0" Click="BtnRestart_Click" />
+                    <Button Content="⏻ 关机" HorizontalAlignment="Stretch" Height="36"
+                            Background="Transparent" Foreground="#EF5350" BorderThickness="0"
+                            FontSize="13" Cursor="Hand" HorizontalContentAlignment="Left"
+                            Padding="12,0" Click="BtnShutdown_Click" />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- 睡眠遮罩 -->
+        <Border x:Name="SleepOverlay" Grid.RowSpan="2" Background="#F0000000"
+                Visibility="Collapsed" Cursor="Hand"
+                MouseLeftButtonDown="SleepOverlay_MouseLeftButtonDown" />
+    </Grid>
+</Window>

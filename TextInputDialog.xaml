@@ -1,0 +1,59 @@
+<!--
+  TextInputDialog.xaml: 文本输入/保存对话框界面。
+  包含文件名输入框、虚拟文件系统目录树浏览器、
+  完整路径预览和确定/取消按钮，用于记事本等应用的"另存为"功能。
+-->
+<Window x:Class="Simulate_Win11.TextInputDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="保存文件" Width="500" Height="380"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        WindowStartupLocation="CenterOwner"
+        Background="Transparent">
+    <Border CornerRadius="10" Background="#FF1C1E23" BorderBrush="#333" BorderThickness="1">
+        <Grid Margin="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="选择保存位置并输入文件名" Foreground="#E6E6E6" FontSize="13" Margin="0,0,0,6" />
+
+            <TreeView x:Name="FolderTree" Grid.Row="1" Margin="0,0,0,8"
+                      Background="#FF2B2D35" Foreground="#CCC" BorderBrush="#444">
+                <TreeViewItem Header="Loading..." />
+            </TreeView>
+
+            <Grid Grid.Row="2" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="TxtFileName" Grid.Column="0" Height="28"
+                         Foreground="White" Background="#FF2B2D35" BorderBrush="#444"
+                         VerticalContentAlignment="Center" FontSize="13"
+                         Text="新文档.txt" />
+                <TextBlock Grid.Column="1" Text=".txt" Foreground="#888" FontSize="12"
+                           VerticalAlignment="Center" Margin="6,0,0,0" />
+            </Grid>
+
+            <TextBlock x:Name="TxtSavePath" Grid.Row="3" Text="保存至: /新文档.txt"
+                       Foreground="#888" FontSize="11" Margin="0,0,0,10"
+                       TextTrimming="CharacterEllipsis" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                <Button x:Name="BtnCancel" Content="取消" Width="80" Height="30"
+                        Margin="0,0,8,0"
+                        Background="#FF2B2D35" Foreground="#CCC" BorderBrush="#555"
+                        BorderThickness="1" FontSize="12" Cursor="Hand"
+                        Click="BtnCancel_Click" />
+                <Button x:Name="BtnOk" Content="保存" Width="80" Height="30"
+                        Background="#FF4C8BF5" Foreground="White" BorderThickness="0"
+                        FontSize="12" FontWeight="Bold" Cursor="Hand"
+                        Click="BtnOk_Click" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

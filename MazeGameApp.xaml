@@ -1,0 +1,99 @@
+<!--
+  MazeGameApp.xaml: 迷宫游戏界面。
+  顶部为标题和难度选择，中间为迷宫画布（Canvas），
+  底部为操作提示文本。
+-->
+<UserControl x:Class="Simulate_Win11.MazeGameApp"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Padding="10,6" BorderBrush="#20FFFFFF" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Maze Game" Foreground="#E6E6E6"
+                           FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,20,0" />
+                <TextBlock x:Name="TxtTimer" Text="Time: 00:00"
+                           Foreground="#999" FontSize="12" VerticalAlignment="Center" Margin="0,0,20,0" />
+                <TextBlock x:Name="TxtSteps" Text="Steps: 0"
+                           Foreground="#999" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtDifficulty" Text=""
+                           Foreground="#FFC107" FontSize="12" VerticalAlignment="Center" Margin="16,0,0,0" />
+                <Button x:Name="BtnRestart" Content="Restart" Width="80" Height="28"
+                        Background="#15FFFFFF" Foreground="#E6E6E6" BorderThickness="0" FontSize="12" Cursor="Hand"
+                        HorizontalAlignment="Right" Margin="16,0,0,0" Click="BtnRestart_Click" />
+                <Button x:Name="BtnBackToMenu" Content="Back" Width="80" Height="28"
+                        Background="#15FFFFFF" Foreground="#E6E6E6" BorderThickness="0" FontSize="12" Cursor="Hand"
+                        HorizontalAlignment="Right" Margin="8,0,0,0" Click="BtnBackToMenu_Click" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Border x:Name="StartScreen" Visibility="Visible">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="Maze Game" Foreground="#E6E6E6" FontSize="36" FontWeight="Bold"
+                               HorizontalAlignment="Center" Margin="0,0,0,8" />
+                    <TextBlock x:Name="TxtDifficultyLabel" Text="Difficulty: Normal" Foreground="#FFC107"
+                               FontSize="16" HorizontalAlignment="Center" Margin="0,0,0,32" />
+                    <Button x:Name="BtnStartGame" Content="Start Game" Width="200" Height="48"
+                            Background="#4C8BF5" Foreground="White" BorderThickness="0"
+                            FontSize="18" FontWeight="Bold" Cursor="Hand" Margin="0,0,0,12"
+                            Click="BtnStartGame_Click" />
+                    <Button x:Name="BtnDifficulty" Content="Select Difficulty" Width="200" Height="44"
+                            Background="#15FFFFFF" Foreground="#E6E6E6" BorderThickness="0"
+                            FontSize="16" Cursor="Hand" Margin="0,0,0,12"
+                            Click="BtnDifficulty_Click" />
+                    <Button x:Name="BtnExit" Content="Exit Game" Width="200" Height="44"
+                            Background="#30FF4444" Foreground="#FF6B6B" BorderThickness="0"
+                            FontSize="16" Cursor="Hand" Click="BtnExit_Click" />
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="DifficultyScreen" Visibility="Collapsed">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="Select Difficulty" Foreground="#E6E6E6" FontSize="28" FontWeight="Bold"
+                               HorizontalAlignment="Center" Margin="0,0,0,32" />
+                    <Button x:Name="BtnEasy" Content="Easy (40x30)" Width="220" Height="46"
+                            Background="#1B3A1B" Foreground="#4CAF50" BorderThickness="0"
+                            FontSize="16" Cursor="Hand" Margin="0,0,0,10" Click="BtnEasy_Click" />
+                    <Button x:Name="BtnNormal" Content="Normal (60x45)" Width="220" Height="46"
+                            Background="#1B2A3A" Foreground="#64B5F6" BorderThickness="0"
+                            FontSize="16" Cursor="Hand" Margin="0,0,0,10" Click="BtnNormal_Click" />
+                    <Button x:Name="BtnHard" Content="Hard (80x60)" Width="220" Height="46"
+                            Background="#3A1B1B" Foreground="#EF5350" BorderThickness="0"
+                            FontSize="16" Cursor="Hand" Margin="0,0,0,10" Click="BtnHard_Click" />
+                    <Button x:Name="BtnHell" Content="Hell (100x75)" Width="220" Height="46"
+                            Background="#3A1B3A" Foreground="#CE93D8" BorderThickness="0"
+                            FontSize="16" Cursor="Hand" Margin="0,0,0,24" Click="BtnHell_Click" />
+                    <Button x:Name="BtnDifficultyBack" Content="Back" Width="160" Height="40"
+                            Background="#15FFFFFF" Foreground="#E6E6E6" BorderThickness="0"
+                            FontSize="14" Cursor="Hand" Click="BtnDifficultyBack_Click" />
+                </StackPanel>
+            </Border>
+
+            <Grid x:Name="GameScreen" Visibility="Collapsed">
+                <Canvas x:Name="MazeCanvas" Background="#FF0D0E11" Focusable="True" />
+
+                <Border x:Name="WinOverlay" Background="#CC000000" Visibility="Collapsed">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="You Win!" Foreground="White" FontSize="32" FontWeight="Bold" TextAlignment="Center" />
+                        <TextBlock x:Name="TxtWinStats" Text="" Foreground="#CCC" FontSize="14" TextAlignment="Center" Margin="0,12,0,20" />
+                        <Button x:Name="BtnWinRestart" Content="Play Again" Width="140" Height="36"
+                                Background="#4C8BF5" Foreground="White" BorderThickness="0"
+                                FontSize="14" FontWeight="Bold" Cursor="Hand"
+                                Click="BtnWinRestart_Click" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Padding="10,6" BorderBrush="#20FFFFFF" BorderThickness="0,1,0,0">
+            <TextBlock x:Name="TxtStatus" Text="Select difficulty then start"
+                       Foreground="#999" FontSize="11" TextAlignment="Center" />
+        </Border>
+    </Grid>
+</UserControl>

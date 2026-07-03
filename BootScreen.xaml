@@ -1,0 +1,46 @@
+<!--
+  BootScreen.xaml: 开机动画界面。
+  黑色全屏窗口，包含背景图层（灰度/彩色）、水滴飞行路径、
+  十字光芒动画、飞溅颜料和涟漪效果，以及按任意键继续的提示。
+-->
+<Window x:Class="Simulate_Win11.BootScreen"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" ResizeMode="NoResize"
+        WindowState="Maximized"
+        Background="Black"
+        Focusable="True"
+        Topmost="True">
+    <Canvas x:Name="MainCanvas" ClipToBounds="True">
+
+        <Image x:Name="GrayBg" Stretch="UniformToFill" Opacity="0" />
+        <Image x:Name="ColorBg" Stretch="UniformToFill" Opacity="0" />
+
+        <Ellipse x:Name="Ripple" Width="20" Height="20" Opacity="0"
+                 Stroke="#E8895C" StrokeThickness="3" Fill="Transparent"
+                 RenderTransformOrigin="0.5,0.5">
+            <Ellipse.RenderTransform>
+                <ScaleTransform ScaleX="0.5" ScaleY="0.5" />
+            </Ellipse.RenderTransform>
+        </Ellipse>
+
+        <Path x:Name="PaintDrop" Data="M10,0 C14,6 18,12 18,16 C18,20.4 14.4,24 10,24 C5.6,24 2,20.4 2,16 C2,12 6,6 10,0Z"
+              Fill="#E8895C" RenderTransformOrigin="0.5,0.5"
+              Opacity="0" />
+
+        <TextBlock x:Name="NewText" Text="Welcome to iYUE&#x0a;Where ideas take shape"
+                   Foreground="White" FontSize="48" FontWeight="Light"
+                   TextAlignment="Center"
+                   RenderTransformOrigin="0.5,0.5"
+                   Opacity="0" TextWrapping="Wrap">
+            <TextBlock.RenderTransform>
+                <ScaleTransform ScaleX="0" ScaleY="1" />
+            </TextBlock.RenderTransform>
+        </TextBlock>
+
+        <TextBlock x:Name="RevealText" Text="iYUE Association"
+                   Foreground="White" FontSize="64"
+                   FontWeight="Light" FontStyle="Italic" />
+        <Canvas x:Name="DropGroup" Opacity="1" />
+    </Canvas>
+</Window>

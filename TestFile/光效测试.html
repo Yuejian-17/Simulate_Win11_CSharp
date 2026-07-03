@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>开机动画 - 渐变波浪光效 + 动态文本显现</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .stage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .moving-group {
+            position: absolute;
+            top: 50%;
+            left: -10%;
+            transform: translateY(-50%);
+            animation: moveAcross 4s linear forwards;
+            will-change: left;
+        }
+
+        @keyframes moveAcross {
+            0% { left: -10%; }
+            100% { left: 110%; }
+        }
+
+        .drop-container {
+            position: relative;
+            width: 0;
+            height: 0;
+        }
+
+        .drop-svg {
+            position: absolute;
+            width: 20px;
+            height: 24px;
+            left: -10px;
+            top: -12px;
+            transform: rotate(-90deg) scale(0.6);
+            transform-origin: center;
+            filter: drop-shadow(0 0 6px rgba(0, 191, 255, 0.8));
+            z-index: 3;
+        }
+
+        .glow-svg {
+            position: absolute;
+            left: -150px;
+            top: -150px;
+            width: 300px;
+            height: 300px;
+            z-index: 2;
+            filter: blur(2px);
+        }
+
+        /* 文本显露容器 */
+        .text-reveal {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 4rem;
+            overflow: hidden;
+            white-space: nowrap;
+            z-index: 10;
+        }
+
+        /* 实际文本，左对齐，不换行 */
+        .center-text {
+            font-family: 'Segoe UI', 'Cascadia Code', sans-serif;
+            font-size: 3rem;
+            font-weight: 300;
+            color: #ffffff;
+            letter-spacing: 0.2em;
+            text-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="stage" id="stage">
+        <div class="moving-group" id="movingGroup">
+            <div class="drop-container">
+                <!-- 水滴 -->
+                <svg class="drop-svg" viewBox="0 0 20 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 0 C14 6 18 12 18 16 C18 20.4 14.4 24 10 24 C5.6 24 2 20.4 2 16 C2 12 6 6 10 0Z" 
+                          fill="#00BFFF" stroke="rgba(255,255,255,0.9)" stroke-width="0.5"/>
+                </svg>
+
+                <!-- 波浪光效 SVG -->
+                <svg class="glow-svg" id="glowSvg" viewBox="-150 -150 300 300" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="glowGrad" x1="0" y1="1" x2="0" y2="0">
+                            <stop offset="0%" stop-color="#00BFFF" stop-opacity="0.9" />
+                            <stop offset="75%" stop-color="#FFFFFF" stop-opacity="0.6" />
+                            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                        </linearGradient>
+                        <g id="topGlowGroup"></g>
+                    </defs>
+                    <use href="#topGlowGroup" transform="rotate(0)" />
+                    <use href="#topGlowGroup" transform="rotate(90)" />
+                    <use href="#topGlowGroup" transform="rotate(180)" />
+                    <use href="#topGlowGroup" transform="rotate(270)" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- 动态显露的文本 -->
+        <div class="text-reveal" id="textReveal">
+            <span class="center-text" id="centerText">hello world</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const topGlowGroup = document.getElementById('topGlowGroup');
+            const movingGroup = document.getElementById('movingGroup');
+            const stage = document.getElementById('stage');
+            const textReveal = document.getElementById('textReveal');
+            const centerText = document.getElementById('centerText');
+            const svgNS = "http://www.w3.org/2000/svg";
+
+            // 光效参数
+            const x1 = 10;
+            const y1 = 75;
+            const waveAmplitude = 0.8 * y1;
+            const waveFrequency = 3 * Math.PI / x1;
+            const angularSpeed = 2 * Math.PI * 1.5;
+            const strips = 100;
+            const dx = x1 / strips;
+            const halfW = x1 / 2;
+
+            // 创建光效竖条
+            const rects = [];
+            for (let i = 0; i < strips; i++) {
+                const rect = document.createElementNS(svgNS, 'rect');
+                rect.setAttribute('fill', 'url(#glowGrad)');
+                rect.setAttribute('stroke', 'none');
+                topGlowGroup.appendChild(rect);
+                rects.push(rect);
+            }
+
+            // 文本显露相关变量
+            const glowLeftOffset = 150;   // glow-svg 左偏移（中心左侧150px）
+            let fullTextWidth = 0;
+            let textLeftBoundary = 0;      // 文本左侧边界相对于 stage 的 x 坐标
+
+            // 初始化文本布局
+            function initTextLayout() {
+                fullTextWidth = centerText.offsetWidth;
+                const stageWidth = stage.offsetWidth;
+                // 文本居中时，其左边界应为 (stageWidth - fullTextWidth) / 2
+                textLeftBoundary = (stageWidth - fullTextWidth) / 2;
+                // 设置 textReveal 的 left 为居中的左边界，宽度初始为 0
+                textReveal.style.left = textLeftBoundary + 'px';
+                textReveal.style.width = '0px';
+            }
+            initTextLayout();
+            // 窗口大小改变时重新计算（本场景一般不会）
+            window.addEventListener('resize', () => {
+                initTextLayout();
+            });
+
+            let startTime = null;
+            let animationId = null;
+
+            function updateGlow(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsed = (timestamp - startTime) / 1000;
+                const phase = angularSpeed * elapsed;
+
+                // 更新光效竖条
+                for (let i = 0; i < strips; i++) {
+                    const xLeft = -halfW + i * dx;
+                    const xCenter = xLeft + dx / 2;
+                    const waveY = -y1 + waveAmplitude * Math.sin(waveFrequency * xCenter - phase);
+                    const h = Math.abs(waveY);
+                    const yTop = waveY;
+                    rects[i].setAttribute('x', xLeft);
+                    rects[i].setAttribute('y', yTop);
+                    rects[i].setAttribute('width', dx);
+                    rects[i].setAttribute('height', h);
+                }
+
+                // 更新文本显露宽度
+                updateTextReveal();
+
+                animationId = requestAnimationFrame(updateGlow);
+            }
+
+            function updateTextReveal() {
+                const stageRect = stage.getBoundingClientRect();
+                const movingRect = movingGroup.getBoundingClientRect();
+
+                // movingGroup 最左端相对于 stage 的像素位置（减去光效左侧延伸）
+                const movingLeftEdge = (movingRect.left - stageRect.left) - glowLeftOffset;
+
+                // 文本右侧边界
+                const textRightBoundary = textLeftBoundary + fullTextWidth;
+
+                if (movingLeftEdge >= textLeftBoundary && movingLeftEdge <= textRightBoundary) {
+                    // 从左向右逐渐展开
+                    const revealWidth = movingLeftEdge - textLeftBoundary;
+                    textReveal.style.width = Math.min(revealWidth, fullTextWidth) + 'px';
+                } else if (movingLeftEdge > textRightBoundary) {
+                    textReveal.style.width = fullTextWidth + 'px';
+                } else {
+                    textReveal.style.width = '0px';
+                }
+            }
+
+            animationId = requestAnimationFrame(updateGlow);
+
+            // 动画结束处理（可保留原有淡出逻辑，或直接进入桌面）
+            movingGroup.addEventListener('animationend', () => {
+                if (animationId) cancelAnimationFrame(animationId);
+                // 确保文本完全显示
+                textReveal.style.width = fullTextWidth + 'px';
+                // 延迟后淡出页面
+                setTimeout(() => {
+                    document.body.style.opacity = '0';
+                    document.body.style.transition = 'opacity 0.8s';
+                    setTimeout(() => {
+                        alert('开机动画结束，进入桌面（演示）');
+                    }, 800);
+                }, 2000);
+            });
+        })();
+    </script>
+</body>
+</html>

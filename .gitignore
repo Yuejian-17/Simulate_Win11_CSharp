@@ -1,0 +1,33 @@
+## Build outputs
+bin/
+obj/
+*.exe
+*.pdb
+*.dll
+
+## Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## NuGet
+packages/
+*.nupkg
+nuget.exe
+
+## WebView2
+*.WebView2/
+
+## Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+## Logs
+*.log
+
+## Data
+desktop_layout.json

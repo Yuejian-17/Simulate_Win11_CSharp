@@ -1,0 +1,82 @@
+<!--
+  BrowserApp.xaml: 浏览器应用界面。
+  包含地址栏（带前进/后退/刷新按钮）、WebView2 网页内容区域，
+  以及网络断开时的提示覆盖层。
+-->
+<UserControl x:Class="Simulate_Win11.BrowserApp"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="1" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Padding="8,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" Grid.Column="0" VerticalAlignment="Center">
+                    <Button x:Name="BtnBack" Content="&lt;" Width="32" Height="28" Margin="0,0,4,0"
+                            FontSize="10" ToolTip="Back" Cursor="Hand"
+                            Foreground="#E6E6E6" Background="Transparent" BorderThickness="0"
+                            Click="BtnBack_Click" />
+                    <Button x:Name="BtnForward" Content="&gt;" Width="32" Height="28" Margin="0,0,4,0"
+                            FontSize="10" ToolTip="Forward" Cursor="Hand"
+                            Foreground="#E6E6E6" Background="Transparent" BorderThickness="0"
+                            Click="BtnForward_Click" />
+                    <Button x:Name="BtnRefresh" Content="R" Width="32" Height="28" Margin="0,0,8,0"
+                            FontSize="12" ToolTip="Refresh" Cursor="Hand"
+                            Foreground="#E6E6E6" Background="Transparent" BorderThickness="0"
+                            Click="BtnRefresh_Click" />
+                </StackPanel>
+
+                <Border Grid.Column="1" CornerRadius="8" Background="#FF1A1C22" BorderBrush="#30FFFFFF" BorderThickness="1"
+                        Height="30" VerticalAlignment="Center">
+                    <Grid Margin="8,0">
+                        <TextBlock Text=">" FontSize="10" Foreground="#666" VerticalAlignment="Center" Margin="0,0,6,0"
+                                   HorizontalAlignment="Left" />
+                        <TextBox x:Name="AddressBox" VerticalContentAlignment="Center" Margin="18,0,0,0"
+                                 KeyDown="AddressBox_KeyDown" BorderThickness="0"
+                                 Foreground="#E6E6E6" Background="Transparent" />
+                    </Grid>
+                </Border>
+
+                <Button x:Name="BtnGo" Content="Go" Width="44" Height="28" Margin="8,0,0,0"
+                        Grid.Column="2" Cursor="Hand"
+                        Foreground="#E6E6E6" Background="#15FFFFFF" BorderThickness="0"
+                        Click="BtnGo_Click" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Background="#20FFFFFF" />
+
+        <Grid Grid.Row="2">
+            <wv2:WebView2 x:Name="WebView" />
+            <TextBlock x:Name="TxtDisconnected"
+                       Text="网络已断开，无法加载页面"
+                       Foreground="#999" FontSize="16"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="Collapsed" />
+        </Grid>
+
+        <Border Grid.Row="3" Padding="8,4" BorderBrush="#20FFFFFF" BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TxtStatus" Text="Ready" Foreground="#999" FontSize="10" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtEngine" Grid.Column="1" Text="Engine: WebView2"
+                           Foreground="#999" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
